@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>synthetic.by</title>
+    <link>https://synthetic.by/</link>
+    <description>Исследовательские заметки о том, что языковые модели воспроизводят в социологических опросах и где их ответы расходятся с ответами людей.</description>
+    <language>ru</language>
+    <atom:link href="https://synthetic.by/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Кого мы называем синтетическим респондентом</title>
+      <link>https://synthetic.by/posts/what-is-a-synthetic-respondent/</link>
+      <guid>https://synthetic.by/posts/what-is-a-synthetic-respondent/</guid>
+      <description>Что именно отвечает на вопрос анкеты, когда вместо человека перед нами языковая модель.</description>
+      <category>Понятия</category>
+    </item>
+    <item>
+      <title>Когда публичная речь похожа на общественное мнение?</title>
+      <link>https://synthetic.by/posts/public-discourse-and-opinion/</link>
+      <guid>https://synthetic.by/posts/public-discourse-and-opinion/</guid>
+      <description>Одна гипотеза о том, почему модель угадывает ответы на одни вопросы и промахивается на других.</description>
+      <category>Гипотезы</category>
+    </item>
+    <item>
+      <title>Три вопроса к первому эксперименту</title>
+      <link>https://synthetic.by/posts/three-questions-for-an-experiment/</link>
+      <guid>https://synthetic.by/posts/three-questions-for-an-experiment/</guid>
+      <description>Как сравнить ответы людей и модели и понять, где совпадение действительно что-то объясняет.</description>
+      <category>Методика</category>
+    </item>
+  </channel>
+</rss>
