@@ -6,8 +6,8 @@
   <title>Синтетические респонденты · synthetic.by</title>
   <meta name="description" content="Исследовательские заметки о том, что языковые модели воспроизводят в социологических опросах и где их ответы расходятся с ответами людей.">
   <link rel="canonical" href="https://synthetic.by/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="style.css">
-  <link rel="alternate" type="application/rss+xml" title="synthetic.by" href="rss.xml">
   <meta property="og:site_name" content="synthetic.by">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Синтетические респонденты · synthetic.by">
@@ -17,50 +17,52 @@
 </head>
 <body>
   <a class="skip" href="#content">Перейти к содержанию</a>
-  <main class="layout" id="content">
+  <main class="layout home" id="content">
     <header class="home-intro">
       <h1>Синтетические респонденты</h1>
-      <p><em>Опрос без человека.</em> Языковой модели дают анкету и профиль. Здесь мы смотрим, что из ответов модели можно узнать об обществе и как это проверить.</p>
-      <p>Один вопрос для всего проекта: <a href="/research/">когда совпадению с живым опросом можно доверять?</a></p>
+      <p><em>Опрос без человека.</em> Одну и ту же анкету можно дать людям и языковой модели. Меня интересует, что из ответов модели можно узнать об обществе и как это проверить.</p>
+      <p>Начать можно с <a href="/writing/what-counts-as-a-match.html">простого вопроса о совпадении</a>.</p>
     </header>
 
-    <div class="columns">
-      <section aria-labelledby="research-title">
-        <h2 id="research-title">Исследование</h2>
-        <ul class="link-list" role="list">
-          <li><a href="/research/">Полевой пилот</a><p>Одна анкета для людей и языковых моделей.</p></li>
-        </ul>
-      </section>
-      <section aria-labelledby="methods-title">
-        <h2 id="methods-title">Методика</h2>
-        <ul class="link-list" role="list">
-          <li><a href="/research/#profile">Профиль</a><p>Какие признаки меняют ответы модели.</p></li>
-          <li><a href="/research/#questionnaire">Анкета</a><p>Что меняется при другой формулировке вопроса.</p></li>
-          <li><a href="/research/#comparison">Сравнение</a><p>Доли ответов, различия между группами и связи.</p></li>
-        </ul>
-      </section>
-      <section aria-labelledby="notes">
-        <h2 id="notes">Заметки</h2>
-        <ul class="link-list" role="list">
-          <li><a href="/posts/what-is-a-synthetic-respondent/">Что такое синтетический респондент</a><p>Кто отвечает на вопросы анкеты.</p></li>
-          <li><a href="/posts/public-discourse-and-opinion/">Публичная речь и мнение</a><p>Откуда модель берёт свои ответы.</p></li>
-          <li><a href="/writing/">Все заметки</a><p>Понятия, гипотезы и дизайн опросов.</p></li>
-        </ul>
-      </section>
+    <div class="column-lane" tabindex="0" role="region" aria-label="Исследование, методика и заметки">
+      <div class="columns">
+        <section aria-labelledby="research-title">
+          <h2 id="research-title">Исследование</h2>
+          <ul class="link-list" role="list">
+            <li><a href="/research/">Полевой пилот</a><p>Одна анкета для людей и языковых моделей.</p></li>
+          </ul>
+        </section>
+        <section aria-labelledby="methods-title">
+          <h2 id="methods-title">Методика</h2>
+          <ul class="link-list" role="list">
+            <li><a href="/research/#profile">Профиль</a><svg class="icon external-icon" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.3 12.7 12.3 3.7M4.6 3.7h7.7v7.7"/></svg><p>Что модель достраивает за респондента.</p></li>
+            <li><a href="/research/#questionnaire">Анкета</a><svg class="icon external-icon" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.3 12.7 12.3 3.7M4.6 3.7h7.7v7.7"/></svg><p>Что меняет формулировка вопроса.</p></li>
+            <li><a href="/research/#comparison">Сравнение</a><svg class="icon external-icon" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.3 12.7 12.3 3.7M4.6 3.7h7.7v7.7"/></svg><p>Доли, различия и связи между ответами.</p></li>
+          </ul>
+        </section>
+        <section aria-labelledby="notes">
+          <h2 id="notes">Заметки</h2>
+          <ul class="link-list" role="list">
+            <li><a href="/writing/ideal-type-and-black-box.html">Идеальный тип</a><p>Что прячется за правдоподобным голосом.</p></li>
+            <li><a href="/writing/voice-without-a-subject.html">Голос без субъекта</a><p>Может ли модель не сгладить противоречие?</p></li>
+            <li><a href="/writing/">Все заметки</a><p>От первых идей до полевого пилота.</p></li>
+          </ul>
+        </section>
+      </div>
     </div>
 
     <section class="home-section" aria-labelledby="about">
       <h2 class="section-heading" id="about">Сейчас</h2>
-      <p>Готовим первый полевой пилот. Хотим дать людям и моделям одну анкету, а потом сравнить ответы по тем же группам. <em>Среднее может совпасть, даже если различия между группами исчезли.</em></p>
-      <p>Есть гипотеза: чем чаще и яснее позиция звучит публично, тем легче её воспроизвести модели. Проверим, где это помогает приблизиться к результату опроса, а где за знакомой формулировкой прячется другая картина.</p>
-      <p>Начать можно с <a href="/posts/three-questions-for-an-experiment/">трёх вопросов к эксперименту</a>. Один из них самый неудобный: что мы будем считать ошибкой, даже если среднее совпало?</p>
+      <p>Готовлю полевой пилот. Хочу дать людям и моделям одну анкету, а потом сравнить ответы по тем же группам. <em>Среднее может совпасть, даже если различия между группами исчезли.</em></p>
+      <p>Проверю гипотезу о том, что модель лучше воспроизводит позиции, которые люди часто обсуждают публично. Трудный случай здесь особенно интересен: как модель отвечает на вопрос, который редко звучит за пределами кухни или рабочего чата?</p>
+      <p>Подробнее в заметках про <a href="/writing/three-levels-of-visibility.html">видимость вопроса</a> и <a href="/writing/one-questionnaire-two-sources.html">дизайн первого сравнения</a>.</p>
     </section>
 
-    <section class="home-section" aria-labelledby="follow">
-      <h2 class="section-heading" id="follow">Подписка</h2>
-      <p>Новые материалы выходят в <a href="/rss.xml">RSS</a>. Предыдущие собраны в <a href="/writing/">архиве</a>.</p>
+    <section class="home-section" aria-labelledby="links">
+      <h2 class="section-heading" id="links">Ссылки</h2>
+      <p>Хронология проекта в <a href="/writing/">архиве</a>, исходники сайта на <a href="https://github.com/analytikorg/synthetic.by">GitHub</a>.</p>
     </section>
   </main>
-  <footer class="footer"><span>Ответ модели тоже требует объяснения.</span><span>2026</span></footer>
+  <footer class="footer"><span>Ответ модели тоже требует объяснения.</span><span class="footer-end">2026<svg class="icon clock" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.8V8l2 1.4"/></svg></span></footer>
 </body>
 </html>
