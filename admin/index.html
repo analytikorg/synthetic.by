@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.workers.dev; img-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Редактор заметок · synthetic.by</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="./admin.css">
+  <script type="module" src="./admin.js"></script>
+</head>
+<body>
+  <main class="editor-shell">
+    <header class="editor-header">
+      <a href="/">synthetic.by</a>
+      <button id="logout" type="button" class="quiet" hidden>Выйти</button>
+    </header>
+    <h1>Редактор заметок</h1>
+    <form id="login" class="login-form">
+      <label>Эл. почта<input type="email" name="email" autocomplete="username" required></label>
+      <label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
+      <button type="submit" class="primary">Войти</button>
+    </form>
+    <section id="workspace" class="workspace" aria-label="Заметки" hidden>
+      <aside class="note-sidebar" aria-label="Архив">
+        <button id="new-note" type="button" class="primary">Новая заметка</button>
+        <label class="search-label" for="search">Поиск по заметкам</label>
+        <input id="search" type="search" placeholder="Поиск по названию">
+        <ul id="note-list" class="note-list"></ul>
+      </aside>
+      <form id="note-form" class="note-form" hidden>
+        <label>Заголовок<input name="title" maxlength="180" required></label>
+        <div class="note-details">
+          <label>Дата<input type="date" name="date" required></label>
+          <label>Адрес<input name="slug" maxlength="90" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="Автоматически по заголовку"></label>
+        </div>
+        <label>Краткое описание<textarea name="description" maxlength="300" rows="2"></textarea></label>
+        <div class="note-text">
+          <span id="body-label">Текст заметки</span>
+          <div class="toolbar" role="group" aria-label="Форматирование текста">
+            <button type="button" data-format="formatBlock" data-value="h2">Подзаголовок</button>
+            <button type="button" data-format="bold"><strong>Жирный</strong></button>
+            <button type="button" data-format="italic"><em>Курсив</em></button>
+            <button type="button" data-format="insertUnorderedList">Список</button>
+            <button type="button" data-format="link">Ссылка</button>
+          </div>
+          <div id="note-body" class="prose note-body" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="body-label" spellcheck="true"></div>
+        </div>
+        <div class="editor-actions">
+          <button type="submit" id="publish" class="primary">Опубликовать</button>
+          <a id="open-note" target="_blank" rel="noopener" hidden>Открыть на сайте ↗</a>
+        </div>
+      </form>
+    </section>
+    <p id="status" class="editor-status" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>
