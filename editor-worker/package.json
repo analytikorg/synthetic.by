@@ -1,0 +1,16 @@
+{
+  "name": "synthetic-by-editor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check worker.mjs && node --check content.mjs && node --check ../admin/admin.js",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "cheerio": "1.2.0",
+    "sanitize-html": "2.18.2"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}
