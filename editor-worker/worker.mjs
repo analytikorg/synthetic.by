@@ -3,7 +3,6 @@ import {
   readArchive, readNote, writeArchive, writeNote, writeSitemap,
 } from "./content.mjs";
 import { listSurveys, submissionFor, surveyStore } from "./surveys.mjs";
-export { SurveyResponses } from "./surveys.mjs";
 
 const repository = "analytikorg/synthetic.by";
 const branch = "main";

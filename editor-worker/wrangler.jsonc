@@ -9,10 +9,9 @@
   "vars": {
     "SITE_ORIGIN": "https://synthetic.by"
   },
-  "durable_objects": {
-    "bindings": [{ "name": "SURVEYS", "class_name": "SurveyResponses" }]
-  },
-  "migrations": [{ "tag": "surveys-v1", "new_sqlite_classes": ["SurveyResponses"] }],
+  "d1_databases": [
+    { "binding": "SURVEYS", "database_name": "synthetic-by-surveys", "database_id": "45b22472-9e43-4458-81ac-5a7e962bf611" }
+  ],
   "ratelimits": [
     { "name": "LOGIN_RATE", "namespace_id": "712408", "simple": { "limit": 5, "period": 60 } },
     { "name": "SURVEY_RATE", "namespace_id": "712409", "simple": { "limit": 60, "period": 60 } }

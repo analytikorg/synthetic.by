@@ -1,4 +1,3 @@
-import { DurableObject } from "cloudflare:workers";
 import { InputError } from "./content.mjs";
 import { applies, byAnswer, questions, survey } from "../research/surveys/women-entrepreneurs/schema.mjs";
 
@@ -9,8 +8,7 @@ const csvBatchSize = 200;
 export function surveyStore(env, id) {
   if (!env.SURVEYS) throw new InputError("Хранилище опросов ещё не подключено.", 503);
   if (!registry.has(id)) throw new InputError("Такой анкеты нет.", 404);
-  const { version } = registry.get(id).survey;
-  return env.SURVEYS.get(env.SURVEYS.idFromName(`${id}:${version}`));
+  return new SurveyResponses(env.SURVEYS, registry.get(id).survey);
 }
 
 export async function listSurveys(env) {
@@ -63,67 +61,88 @@ function recordView(row) {
   return { id: row.id, submittedAt: row.submitted_at, answers: JSON.parse(row.answers) };
 }
 
-export class SurveyResponses extends DurableObject {
-  constructor(ctx, env) {
-    super(ctx, env);
-    this.sql = ctx.storage.sql;
-    this.sql.exec("CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id = 1), accepting INTEGER NOT NULL)");
-    this.sql.exec("CREATE TABLE IF NOT EXISTS responses (id INTEGER PRIMARY KEY AUTOINCREMENT, retry_id TEXT NOT NULL UNIQUE, submitted_at TEXT NOT NULL, answers TEXT NOT NULL)");
+class SurveyResponses {
+  constructor(db, survey) {
+    this.db = db;
+    this.survey = survey;
   }
 
-  status() {
-    return { accepting: Boolean(this.sql.exec("SELECT accepting FROM settings WHERE id = 1").toArray()[0]?.accepting) };
+  query(sql, ...params) {
+    return this.db.prepare(sql).bind(this.survey.id, this.survey.version, ...params);
   }
 
-  state() {
-    return {
-      ...this.status(),
-      total: this.sql.exec("SELECT count(*) AS total FROM responses").one().total,
-    };
+  async status() {
+    const row = await this.query("SELECT accepting FROM survey_settings WHERE survey_id = ? AND version = ?").first();
+    return { accepting: Boolean(row?.accepting) };
   }
 
-  setAccepting(accepting) {
-    this.sql.exec("INSERT INTO settings (id, accepting) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET accepting = excluded.accepting", Number(accepting));
+  stateQuery() {
+    return this.query(`WITH target AS (SELECT ? AS survey_id, ? AS version)
+      SELECT coalesce((SELECT accepting FROM survey_settings JOIN target USING (survey_id, version)), 0) AS accepting,
+      (SELECT count(*) FROM survey_responses JOIN target USING (survey_id, version)) AS total`);
+  }
+
+  async state() {
+    const row = await this.stateQuery().first();
+    return { accepting: Boolean(row.accepting), total: row.total };
+  }
+
+  async setAccepting(accepting) {
+    await this.query(`INSERT INTO survey_settings (survey_id, version, accepting) VALUES (?, ?, ?)
+      ON CONFLICT(survey_id, version) DO UPDATE SET accepting = excluded.accepting`, Number(accepting)).run();
     return this.state();
   }
 
-  submit(submission) {
+  async submit(submission) {
     const { submissionId, answers } = submission;
-    if (this.sql.exec("SELECT 1 FROM responses WHERE retry_id = ?", submissionId).toArray().length) {
-      return { accepted: true, repeat: true };
-    }
-    if (!this.status().accepting) return { accepted: false };
-    this.sql.exec("INSERT INTO responses (retry_id, submitted_at, answers) VALUES (?, ?, ?)", submissionId, new Date().toISOString(), JSON.stringify(answers));
-    return { accepted: true, repeat: false };
+    const [insert, existing] = await this.db.batch([
+      this.query(`WITH target AS (SELECT ? AS survey_id, ? AS version)
+        INSERT INTO survey_responses (survey_id, version, retry_id, submitted_at, answers)
+        SELECT survey_id, version, ?, ?, ? FROM target
+        WHERE EXISTS (SELECT 1 FROM survey_settings JOIN target USING (survey_id, version) WHERE accepting = 1)
+        ON CONFLICT(survey_id, version, retry_id) DO NOTHING RETURNING id`,
+        submissionId, new Date().toISOString(), JSON.stringify(answers)),
+      this.query("SELECT id FROM survey_responses WHERE survey_id = ? AND version = ? AND retry_id = ?", submissionId),
+    ]);
+    return { accepted: existing.results.length > 0, repeat: existing.results.length > insert.results.length };
   }
 
-  overview(before) {
-    const rows = before === null
-      ? this.sql.exec("SELECT id, submitted_at, answers FROM responses ORDER BY id DESC LIMIT ?", pageSize + 1).toArray()
-      : this.sql.exec("SELECT id, submitted_at, answers FROM responses WHERE id < ? ORDER BY id DESC LIMIT ?", before, pageSize + 1).toArray();
+  async overview(before) {
+    const { results: rows } = await this.query(`SELECT id, submitted_at, answers FROM survey_responses
+      WHERE survey_id = ? AND version = ? ${before === null ? "" : "AND id < ?"}
+      ORDER BY id DESC LIMIT ?`, ...(before === null ? [] : [before]), pageSize + 1).all();
     const records = rows.slice(0, pageSize).map(recordView);
     return { records, next: rows.length > pageSize ? records.at(-1).id : null };
   }
 
-  stats(id) {
-    const daily = this.sql.exec("SELECT substr(submitted_at, 1, 10) AS date, count(*) AS count FROM responses GROUP BY date ORDER BY date DESC LIMIT 30").toArray();
-    const distributions = this.sql.exec("SELECT a.key AS question, a.value AS answer, count(*) AS count FROM responses r, json_each(r.answers) a GROUP BY a.key, a.value").toArray();
-    return { ...this.state(), daily, distributions, questions: registry.get(id).questions };
+  async stats(id) {
+    const [state, daily, distributions] = await this.db.batch([
+      this.stateQuery(),
+      this.query(`SELECT substr(submitted_at, 1, 10) AS date, count(*) AS count FROM survey_responses
+        WHERE survey_id = ? AND version = ? GROUP BY date ORDER BY date DESC LIMIT 30`),
+      this.query(`SELECT a.key AS question, a.value AS answer, count(*) AS count
+        FROM survey_responses r, json_each(r.answers) a
+        WHERE survey_id = ? AND version = ? GROUP BY a.key, a.value`),
+    ]);
+    const { accepting, total } = state.results[0];
+    return { accepting: Boolean(accepting), total, daily: daily.results, distributions: distributions.results, questions: registry.get(id).questions };
   }
 
-  exportCsv(id) {
+  async exportCsv(id) {
     const { survey, questions } = registry.get(id);
     const encoder = new TextEncoder();
-    const sql = this.sql;
-    const { lastId } = sql.exec("SELECT coalesce(max(id), 0) AS lastId FROM responses").one();
+    const { lastId } = await this.query(`SELECT coalesce(max(id), 0) AS lastId FROM survey_responses
+      WHERE survey_id = ? AND version = ?`).first();
+    const loadPage = (after) => this.query(`SELECT id, submitted_at, answers FROM survey_responses
+      WHERE survey_id = ? AND version = ? AND id > ? AND id <= ? ORDER BY id LIMIT ?`, after, lastId, csvBatchSize).all();
     let after = 0;
     const stream = new ReadableStream({
       start(controller) {
         const headers = ["response_id", "submitted_at_utc", "survey_id", "survey_version", ...survey.screening.map(item => item.id), ...questions.map(item => item.id)];
         controller.enqueue(encoder.encode("\uFEFF" + csvRow(headers)));
       },
-      pull(controller) {
-        const rows = sql.exec("SELECT id, submitted_at, answers FROM responses WHERE id > ? AND id <= ? ORDER BY id LIMIT ?", after, lastId, csvBatchSize).toArray();
+      async pull(controller) {
+        const { results: rows } = await loadPage(after);
         if (!rows.length) {
           controller.close();
           return;
