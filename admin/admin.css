@@ -52,3 +52,16 @@
   .workspace { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .note-list { max-height: 190px; }
 }
+
+.admin-nav, .survey-admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.admin-nav { margin: 0 0 1.25rem; }
+.admin-nav [aria-pressed="true"] { font-weight: 700; text-decoration: underline; }
+.surveys-panel { max-width: 52rem; }
+.surveys-panel select { font: inherit; max-width: 100%; margin-left: .4rem; }
+.surveys-panel h3 { margin-top: 1.5rem; }
+.surveys-panel details { border-bottom: 1px solid #d5d3c7; padding: .55rem 0; }
+.surveys-panel summary { cursor: pointer; }
+.surveys-panel dl, .surveys-panel ul { margin: .55rem 0 .55rem 1.2rem; }
+.surveys-panel dt { font-weight: 600; }
+.surveys-panel dd { margin: .15rem 0 .65rem; }
+.surveys-panel #survey-more { margin-top: 1rem; }

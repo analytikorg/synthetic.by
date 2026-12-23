@@ -9,7 +9,12 @@
   "vars": {
     "SITE_ORIGIN": "https://synthetic.by"
   },
+  "durable_objects": {
+    "bindings": [{ "name": "SURVEYS", "class_name": "SurveyResponses" }]
+  },
+  "migrations": [{ "tag": "surveys-v1", "new_sqlite_classes": ["SurveyResponses"] }],
   "ratelimits": [
-    { "name": "LOGIN_RATE", "namespace_id": "712408", "simple": { "limit": 5, "period": 60 } }
+    { "name": "LOGIN_RATE", "namespace_id": "712408", "simple": { "limit": 5, "period": 60 } },
+    { "name": "SURVEY_RATE", "namespace_id": "712409", "simple": { "limit": 60, "period": 60 } }
   ]
 }

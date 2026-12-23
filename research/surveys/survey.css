@@ -1,0 +1,14 @@
+.survey { max-width: 46rem; }
+.survey h1 { font-size: clamp(2.2rem, 6vw, 3.5rem); }
+.survey h2 { font-size: 1.65rem; }
+.survey-notice { border-left: 3px solid currentColor; padding-left: 1rem; }
+.survey fieldset { border: 0; border-top: 1px solid var(--hair, #ddd); margin: 1.4rem 0; padding: 1rem 0 0; min-width: 0; }
+.survey legend { padding-right: .55rem; font-weight: 600; }
+.survey label { display: flex; align-items: baseline; gap: .65rem; padding: .5rem; border-radius: .25rem; cursor: pointer; }
+.survey label:has(input:checked) { background: #e8eee8; }
+.survey input { flex: none; accent-color: #244735; }
+.survey-actions { display: flex; gap: .65rem; margin-top: 1.5rem; }
+.survey-button { font: inherit; background: #244735; color: #fff; padding: .65rem 1rem; border: 1px solid #244735; border-radius: .25rem; cursor: pointer; }
+.survey-button.secondary { background: transparent; color: #244735; }
+.survey-button:disabled { opacity: .65; cursor: wait; }
+.survey [hidden] { display: none; }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.workers.dev; img-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Редактор заметок · synthetic.by</title>
+  <title>Управление сайтом · synthetic.by</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="./admin.css">
@@ -17,12 +17,16 @@
       <a href="/">synthetic.by</a>
       <button id="logout" type="button" class="quiet" hidden>Выйти</button>
     </header>
-    <h1>Редактор заметок</h1>
+    <h1>Управление сайтом</h1>
     <form id="login" class="login-form">
       <label>Эл. почта<input type="email" name="email" autocomplete="username" required></label>
       <label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
       <button type="submit" class="primary">Войти</button>
     </form>
+    <nav id="admin-nav" class="admin-nav" aria-label="Разделы админки" hidden>
+      <button id="notes-tab" type="button" class="quiet" aria-pressed="true">Заметки</button>
+      <button id="surveys-tab" type="button" class="quiet" aria-pressed="false">Исследования</button>
+    </nav>
     <section id="workspace" class="workspace" aria-label="Заметки" hidden>
       <aside class="note-sidebar" aria-label="Архив">
         <button id="new-note" type="button" class="primary">Новая заметка</button>
@@ -53,6 +57,32 @@
           <a id="open-note" target="_blank" rel="noopener" hidden>Открыть на сайте ↗</a>
         </div>
       </form>
+    </section>
+    <section id="surveys" class="surveys-panel" aria-label="Исследования" hidden>
+      <label id="surveys-picker-label" for="surveys-picker" hidden>Анкета</label>
+      <select id="surveys-picker" hidden></select>
+      <p id="survey-error" role="alert"></p>
+      <section id="survey-details" aria-labelledby="survey-title" hidden>
+        <h2 id="survey-title"></h2>
+        <p id="survey-version"></p>
+        <p id="survey-summary"></p>
+        <div class="survey-admin-actions">
+          <button id="survey-toggle" type="button" class="primary">Открыть приём</button>
+          <button id="survey-refresh" type="button" class="quiet">Обновить</button>
+          <button id="survey-download" type="button" class="quiet">Скачать CSV</button>
+          <a id="survey-preview" target="_blank" rel="noopener">Предпросмотр ↗</a>
+          <a id="survey-public" target="_blank" rel="noopener" hidden>Анкета для участниц ↗</a>
+        </div>
+        <section id="survey-daily-section" hidden>
+          <h3>Ответы по дням (UTC)</h3>
+          <ul id="survey-daily"></ul>
+        </section>
+        <h3>Распределения ответов</h3>
+        <div id="survey-stats"></div>
+        <h3>Полученные анкеты</h3>
+        <div id="survey-responses"></div>
+        <button id="survey-more" type="button" class="quiet" hidden>Показать ещё</button>
+      </section>
     </section>
     <p id="status" class="editor-status" role="status" aria-live="polite"></p>
   </main>

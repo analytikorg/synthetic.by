@@ -2,6 +2,8 @@ import {
   ARCHIVE_PATH, NOTE_TEMPLATE, InputError, fileForPath, noteInput,
   readArchive, readNote, writeArchive, writeNote, writeSitemap,
 } from "./content.mjs";
+import { listSurveys, submissionFor, surveyStore } from "./surveys.mjs";
+export { SurveyResponses } from "./surveys.mjs";
 
 const repository = "analytikorg/synthetic.by";
 const branch = "main";
@@ -201,7 +203,53 @@ export default {
       if (request.method === "POST" && url.pathname === "/session") {
         return response(await login(request, env), 200, origin);
       }
+      const publicSurvey = /^\/survey\/([a-z0-9-]+)(\/submit)?$/.exec(url.pathname);
+      if (publicSurvey) {
+        const [, id, submit] = publicSurvey;
+        if (request.method === "GET" && !submit) {
+          return response(await surveyStore(env, id).status(), 200, origin);
+        }
+        if (request.method === "POST" && submit) {
+          if (!env.SURVEY_RATE) throw new InputError("Приём ответов ещё не настроен.", 503);
+          const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+          const rate = await env.SURVEY_RATE.limit({ key: `survey:${id}:${ip}` });
+          if (!rate.success) throw new InputError("Слишком много попыток. Попробуйте через минуту.", 429);
+          const store = surveyStore(env, id);
+          const result = await store.submit(submissionFor(id, await readJson(request, 8_000)));
+          if (!result.accepted) throw new InputError("Приём ответов закрыт.", 409);
+          return response(result, 200, origin);
+        }
+      }
       if (!await authorized(request, env)) throw new InputError("Войдите в редактор.", 401);
+      if (request.method === "GET" && url.pathname === "/surveys") {
+        return response(await listSurveys(env), 200, origin);
+      }
+      const adminSurvey = /^\/surveys\/([a-z0-9-]+)\/(stats|responses|csv|status)$/.exec(url.pathname);
+      if (adminSurvey) {
+        const [, id, section] = adminSurvey;
+        const store = surveyStore(env, id);
+        if (request.method === "POST" && section === "status") {
+          const { accepting } = await readJson(request, 1000);
+          if (typeof accepting !== "boolean") throw new InputError("Укажите статус приёма.");
+          return response(await store.setAccepting(accepting), 200, origin);
+        }
+        if (request.method === "GET" && section === "stats") {
+          return response(await store.stats(id), 200, origin);
+        }
+        if (request.method === "GET" && section === "responses") {
+          const value = url.searchParams.get("before");
+          const before = value === null ? null : Number(value);
+          if (before !== null && (!Number.isSafeInteger(before) || before < 1)) throw new InputError("Неверная страница.");
+          return response(await store.overview(before), 200, origin);
+        }
+        if (request.method === "GET" && section === "csv") {
+          const exported = await store.exportCsv(id);
+          const headers = new Headers(exported.headers);
+          headers.set("Access-Control-Allow-Origin", origin);
+          headers.set("Vary", "Origin");
+          return new Response(exported.body, { status: exported.status, headers });
+        }
+      }
       if (request.method === "GET" && url.pathname === "/notes") {
         return response(readArchive((await file(env, ARCHIVE_PATH)).text), 200, origin);
       }

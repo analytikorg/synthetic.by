@@ -1,3 +1,5 @@
+import { surveyAdmin } from "./surveys.mjs";
+
 const byId = (id) => document.getElementById(id);
 const login = byId("login");
 const workspace = byId("workspace");
@@ -9,6 +11,11 @@ const list = byId("note-list");
 const status = byId("status");
 const publish = byId("publish");
 const publicLink = byId("open-note");
+const navigation = byId("admin-nav");
+const notesTab = byId("notes-tab");
+const surveysTab = byId("surveys-tab");
+const studies = surveyAdmin(request, show);
+let activePanel = "notes";
 
 let apiBase = "";
 let session = "";
@@ -28,6 +35,7 @@ function lockEditor(keepDraft = false) {
     reauthenticationDraft = { ...current, ...Object.fromEntries(new FormData(form)), body: body.innerHTML };
   } else if (!keepDraft) {
     reauthenticationDraft = null;
+    activePanel = "notes";
   }
   opening += 1;
   session = "";
@@ -38,13 +46,16 @@ function lockEditor(keepDraft = false) {
   body.replaceChildren();
   list.replaceChildren();
   search.value = "";
+  studies.reset();
+  navigation.hidden = true;
   login.hidden = false;
   workspace.hidden = true;
   logout.hidden = true;
 }
 
-async function request(path, payload) {
-  const headers = { Accept: "application/json" };
+async function request(path, payload, csv = false) {
+  const token = session;
+  const headers = { Accept: csv ? "text/csv" : "application/json" };
   if (session) headers.Authorization = `Bearer ${session}`;
   if (payload) headers["Content-Type"] = "application/json";
   const response = await fetch(new URL(path, apiBase), {
@@ -53,13 +64,19 @@ async function request(path, payload) {
     body: payload ? JSON.stringify(payload) : undefined,
     cache: "no-store",
   });
-  const data = await response.json();
+  if (token && token !== session) throw new Error("Сеанс уже закрыт.");
   if (response.status === 401 && session) {
     lockEditor(true);
     throw new Error(reauthenticationDraft ? "Сеанс завершился. Войдите снова, чтобы продолжить редактирование." : "Сеанс завершился. Войдите снова.");
   }
-  if (!response.ok) throw new Error(data.error || "Запрос не удалось выполнить.");
-  return data;
+  if (response.status === 404 && path === "/surveys") {
+    throw new Error("Сервер опросов ещё не подключён.");
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || "Запрос не удалось выполнить.");
+  }
+  return csv ? response.blob() : response.json();
 }
 
 function renderList() {
@@ -130,6 +147,29 @@ async function refreshNotes() {
   renderList();
 }
 
+async function switchTo(panel) {
+  activePanel = panel;
+  const isNotes = panel === "notes";
+  notesTab.setAttribute("aria-pressed", String(isNotes));
+  surveysTab.setAttribute("aria-pressed", String(!isNotes));
+  workspace.hidden = !isNotes;
+  if (!isNotes) {
+    opening += 1;
+    await studies.open();
+    return;
+  }
+  studies.close();
+  try {
+    await refreshNotes();
+    if (activePanel === "notes") show(notes.length ? "" : "Пока нет заметок.");
+  } catch (error) {
+    if (activePanel === "notes") show(error.message, true);
+  }
+}
+
+notesTab.addEventListener("click", () => switchTo("notes"));
+surveysTab.addEventListener("click", () => switchTo("surveys"));
+
 login.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!apiBase) return;
@@ -139,18 +179,18 @@ login.addEventListener("submit", async (event) => {
   try {
     const result = await request("/session", Object.fromEntries(new FormData(login)));
     session = result.token;
-    await refreshNotes();
     login.hidden = true;
-    workspace.hidden = false;
+    navigation.hidden = false;
     logout.hidden = false;
     if (reauthenticationDraft) {
       renderEditor(reauthenticationDraft);
       reauthenticationDraft = null;
       dirty = true;
-      show("Вернул несохранённый текст.");
+      await switchTo(activePanel);
+      if (session && activePanel === "notes") show("Вернул несохранённый текст.");
     } else {
       form.hidden = true;
-      show(notes.length ? "" : "Пока нет заметок.");
+      await switchTo(activePanel);
     }
   } catch (error) {
     lockEditor(true);
