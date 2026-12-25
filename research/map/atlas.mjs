@@ -1,5 +1,5 @@
 import { allResidents, loadMinsk } from "./data.mjs?v=2";
-import { cityMap } from "./city-map.mjs?v=3";
+import { cityMap } from "./city-map.mjs?v=4";
 
 const byId = id => document.getElementById(id);
 const number = new Intl.NumberFormat("ru-BY");

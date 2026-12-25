@@ -8,9 +8,9 @@
   <link rel="canonical" href="https://synthetic.by/research/map/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="./atlas.css?v=3">
+  <link rel="stylesheet" href="./atlas.css?v=4">
   <script type="module" src="/analytics.mjs"></script>
-  <script type="module" src="./atlas.mjs?v=3"></script>
+  <script type="module" src="./atlas.mjs?v=4"></script>
 </head>
 <body>
   <a class="skip" href="#content">Перейти к карте</a>
@@ -21,7 +21,7 @@
     </header>
     <div class="atlas-intro">
       <h1>Синтетический Минск</h1>
-      <p>Выберите жилой дом на карте или найдите его по адресу, чтобы открыть профили респондентов.</p>
+      <p>Выберите дом на карте или найдите его по адресу.</p>
     </div>
     <p id="atlas-loading" role="status">Загружаем карту Минска…</p>
     <div id="atlas-content" hidden>
@@ -31,28 +31,34 @@
           <button type="button" data-filter="youth" aria-pressed="false">Молодёжь <span>18–30</span></button>
           <button type="button" data-filter="business" aria-pressed="false">Предприниматели</button>
         </div>
-        <p id="city-total" class="city-total" role="status"></p>
-      </div>
-      <div class="atlas-workspace">
-        <section class="atlas-map" aria-label="Карта центра Минска">
-          <canvas id="city-map" aria-hidden="true"></canvas>
-          <div id="map-houses" class="map-houses" role="group" aria-label="Дома на карте"></div>
+        <div class="map-summary">
+          <p id="city-total" class="city-total" role="status"></p>
           <div class="map-controls">
             <button type="button" id="zoom-in" aria-label="Приблизить">+</button>
             <button type="button" id="zoom-out" aria-label="Отдалить" disabled>−</button>
             <button type="button" id="reset-map" disabled>Общий вид</button>
           </div>
-          <div class="map-legend" aria-label="Интенсивность показывает число респондентов в доме">
-            <span>Респондентов в доме</span>
-            <div class="legend-scale" aria-hidden="true">
-              <span>0</span><i></i><i></i><i></i><i></i><span id="legend-max"></span>
+        </div>
+      </div>
+      <div class="atlas-workspace">
+        <section class="atlas-map-column" aria-label="Карта центра Минска">
+          <div class="atlas-map">
+            <canvas id="city-map" aria-hidden="true"></canvas>
+            <div id="map-houses" class="map-houses" role="group" aria-label="Дома на карте"></div>
+            <div id="map-tooltip" class="map-tooltip" aria-hidden="true" hidden></div>
+          </div>
+          <div class="map-chrome">
+            <div class="map-legend" aria-label="Интенсивность показывает число респондентов в доме">
+              <span>Респондентов в доме</span>
+              <div class="legend-scale" aria-hidden="true">
+                <span>0</span><i></i><i></i><i></i><i></i><span id="legend-max"></span>
+              </div>
+            </div>
+            <div class="map-meta">
+              <span class="map-ruler" aria-hidden="true"></span>
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
             </div>
           </div>
-          <div class="map-meta">
-            <span class="map-ruler" aria-hidden="true"></span>
-            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
-          </div>
-          <div id="map-tooltip" class="map-tooltip" aria-hidden="true" hidden></div>
         </section>
         <aside id="side-panel" class="atlas-panel" aria-label="Дома и респонденты">
           <section id="house-index" aria-labelledby="index-title">

@@ -34,7 +34,7 @@ export function cityMap(canvas, markerLayer, tooltip, data, maxCount, onSelect, 
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Canvas is unavailable");
   const stage = canvas.parentElement;
-  const ruler = stage.querySelector(".map-ruler");
+  const ruler = stage.parentElement.querySelector(".map-ruler");
   const [worldWidth, worldHeight] = data.viewport;
   const metersPerUnit = (data.bounds[3] - data.bounds[1]) * 111132 / worldHeight;
   const wholeCity = { x: worldWidth / 2, y: worldHeight / 2, zoom: 1 };
