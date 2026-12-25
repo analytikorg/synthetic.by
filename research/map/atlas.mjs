@@ -1,5 +1,5 @@
-import { allResidents, buildings, housesFromGeoJSON } from "./data.mjs";
-import { cityMap } from "./city-map.mjs";
+import { allResidents, loadMinsk } from "./data.mjs?v=2";
+import { cityMap } from "./city-map.mjs?v=2";
 
 const byId = id => document.getElementById(id);
 const number = new Intl.NumberFormat("ru-BY");
@@ -19,14 +19,18 @@ function plural(count, choices) {
   return last >= 2 && last <= 4 ? choices[1] : choices[2];
 }
 
-function run() {
-  const houses = housesFromGeoJSON(buildings);
+async function run() {
+  const data = await loadMinsk();
+  const houses = data.houses;
   const housesById = new Map(houses.map(house => [house.id, house]));
   const houseList = byId("house-list");
   const panel = byId("side-panel");
   const detail = byId("house-detail");
   const houseIndex = byId("house-index");
   const reset = byId("reset-map");
+  const zoomIn = byId("zoom-in");
+  const zoomOut = byId("zoom-out");
+  const search = byId("house-search");
   const people = byId("people");
   const profileCard = byId("profile");
   const profileHint = byId("profile-hint");
@@ -37,7 +41,11 @@ function run() {
   let counts;
   const maxCount = Math.max(0, ...houses.map(house => house.profiles.length));
   const sortedHouses = [...houses].sort((a, b) => a.address.localeCompare(b.address, "ru", { numeric: true }));
-  const map = cityMap(byId("city-map"), byId("map-houses"), byId("map-tooltip"), houses, maxCount, selectHouse);
+  const map = cityMap(byId("city-map"), byId("map-houses"), byId("map-tooltip"), data, maxCount, selectHouse, view => {
+    zoomIn.disabled = !view.zoomIn;
+    zoomOut.disabled = !view.zoomOut;
+    reset.disabled = !current && !view.zoomOut;
+  });
 
   byId("legend-max").textContent = number.format(maxCount);
   const listControls = new Map();
@@ -52,7 +60,19 @@ function run() {
     button.addEventListener("click", () => selectHouse(house.id));
     row.append(button);
     houseList.append(row);
-    listControls.set(house.id, { count, button });
+    listControls.set(house.id, { count, button, row });
+  }
+
+  const normalize = value => value.toLocaleLowerCase("ru").replaceAll("ё", "е").replace(/[^\p{L}\p{N}\s]/gu, " ").trim();
+  function filterAddresses() {
+    const words = normalize(search.value).split(/\s+/).filter(Boolean);
+    let visible = 0;
+    for (const house of sortedHouses) {
+      const match = words.every(word => normalize(house.address).includes(word));
+      listControls.get(house.id).row.hidden = !match;
+      if (match) visible++;
+    }
+    byId("house-empty").hidden = visible > 0;
   }
 
   function showProfile(profile) {
@@ -76,7 +96,6 @@ function run() {
     const house = housesById.get(current);
     detail.hidden = !house;
     houseIndex.hidden = Boolean(house);
-    reset.disabled = !house;
     if (!house) return;
     const profiles = profilesByHouse.get(house.id);
     const n = profiles.length;
@@ -84,7 +103,7 @@ function run() {
     const avgAge = n ? Math.round(profiles.reduce((sum, profile) => sum + profile.age, 0) / n) : null;
     const womenShare = n ? Math.round(women / n * 100) : null;
     byId("house-title").textContent = house.address;
-    byId("house-district").textContent = house.district;
+    byId("house-district").textContent = house.area ? `Ориентир · ${house.area}` : "";
     byId("house-count").textContent = `${number.format(n)} из ${number.format(house.profiles.length)}`;
     byId("house-age").textContent = avgAge === null ? "—" : number.format(avgAge);
     byId("house-gender").textContent = womenShare === null ? "—" : `${womenShare}% / ${100 - womenShare}%`;
@@ -151,6 +170,9 @@ function run() {
   }
 
   for (const button of filters) button.addEventListener("click", () => applyFilter(button.dataset.filter));
+  search.addEventListener("input", filterAddresses);
+  zoomIn.addEventListener("click", () => map.zoomBy(1.46));
+  zoomOut.addEventListener("click", () => map.zoomBy(1 / 1.46));
   reset.addEventListener("click", resetView);
   byId("back-houses").addEventListener("click", resetView);
   byId("atlas-content").addEventListener("keydown", event => {
@@ -158,11 +180,11 @@ function run() {
   });
   applyFilter("all");
   byId("atlas-content").hidden = false;
+  byId("atlas-loading").hidden = true;
 }
 
-try {
-  run();
-} catch (error) {
+run().catch(error => {
+  byId("atlas-loading").hidden = true;
   byId("atlas-error").hidden = false;
   console.error(error);
-}
+});

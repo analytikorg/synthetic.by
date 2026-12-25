@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Схематическая карта центра Минска с демонстрационными синтетическими респондентами.">
+  <meta name="description" content="Карта центра Минска на данных OpenStreetMap с демонстрационными синтетическими респондентами.">
   <title>Синтетический Минск · synthetic.by</title>
   <link rel="canonical" href="https://synthetic.by/research/map/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="./atlas.css">
+  <link rel="stylesheet" href="./atlas.css?v=2">
   <script type="module" src="/analytics.mjs"></script>
-  <script type="module" src="./atlas.mjs"></script>
+  <script type="module" src="./atlas.mjs?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#content">Перейти к карте</a>
@@ -21,8 +21,9 @@
     </header>
     <div class="atlas-intro">
       <h1>Синтетический Минск</h1>
-      <p>Выберите дом на карте, чтобы увидеть его группу и открыть профили респондентов.</p>
+      <p>Выберите жилой дом на карте или найдите его по адресу, чтобы открыть профили респондентов.</p>
     </div>
+    <p id="atlas-loading" role="status">Загружаем карту Минска…</p>
     <div id="atlas-content" hidden>
       <div class="atlas-toolbar">
         <div class="audience" role="group" aria-label="Срез аудитории">
@@ -33,10 +34,12 @@
         <p id="city-total" class="city-total" role="status"></p>
       </div>
       <div class="atlas-workspace">
-        <section class="atlas-map" aria-label="Схематическая карта центра Минска">
+        <section class="atlas-map" aria-label="Карта центра Минска">
           <canvas id="city-map" aria-hidden="true"></canvas>
           <div id="map-houses" class="map-houses" role="group" aria-label="Дома на карте"></div>
           <div class="map-controls">
+            <button type="button" id="zoom-in" aria-label="Приблизить">+</button>
+            <button type="button" id="zoom-out" aria-label="Отдалить" disabled>−</button>
             <button type="button" id="reset-map" disabled>Общий вид</button>
           </div>
           <div class="map-legend" aria-label="Интенсивность показывает число респондентов в доме">
@@ -45,14 +48,20 @@
               <span>0</span><i></i><i></i><i></i><i></i><span id="legend-max"></span>
             </div>
           </div>
+          <div class="map-meta">
+            <span class="map-ruler" aria-hidden="true"></span>
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+          </div>
           <div id="map-tooltip" class="map-tooltip" aria-hidden="true" hidden></div>
         </section>
         <aside id="side-panel" class="atlas-panel" aria-label="Дома и респонденты">
           <section id="house-index" aria-labelledby="index-title">
             <div class="panel-top">
               <h2 id="index-title">Дома в центре</h2>
+              <input id="house-search" class="house-search" type="search" placeholder="Найти адрес" aria-label="Найти адрес" maxlength="80">
             </div>
             <ul id="house-list" class="house-list"></ul>
+            <p id="house-empty" class="list-empty muted" hidden>По этому запросу нет домов.</p>
           </section>
           <section id="house-detail" aria-labelledby="house-title" hidden>
             <div class="panel-top">
@@ -83,7 +92,7 @@
     <noscript><p>Для интерактивной карты нужен JavaScript.</p></noscript>
     <p id="atlas-error" role="status" hidden>Не удалось открыть карту. Попробуйте обновить страницу.</p>
     <footer class="atlas-footer">
-      <p>Карта схематична. Адреса служат ориентирами, а профили, установки и распределения сгенерированы для демонстрации.</p>
+      <p>Улицы, контуры зданий и адреса взяты из OpenStreetMap. Состав домохозяйств, профили и ответы сгенерированы для демонстрации.</p>
     </footer>
   </main>
 </body>

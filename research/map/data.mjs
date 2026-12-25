@@ -1,18 +1,24 @@
-export const world = { width: 1040, height: 720 };
-const extent = { west: 27.531, east: 27.598, north: 53.925, south: 53.887 };
-
-function geographic([x, y]) {
-  return [
-    extent.west + x / world.width * (extent.east - extent.west),
-    extent.north - y / world.height * (extent.north - extent.south),
+function projection([west, south, east, north], [width, height]) {
+  return ([longitude, latitude]) => [
+    (longitude - west) / (east - west) * width,
+    (north - latitude) / (north - south) * height,
   ];
 }
 
-export function project([longitude, latitude]) {
-  return [
-    (longitude - extent.west) / (extent.east - extent.west) * world.width,
-    (extent.north - latitude) / (extent.north - extent.south) * world.height,
-  ];
+async function source(file) {
+  const resource = await fetch(new URL(`./map-data/${file}`, import.meta.url));
+  if (!resource.ok) throw new Error(`Could not load ${file}: ${resource.status}`);
+  return resource.json();
+}
+
+export async function loadMinsk() {
+  const [streets, land, footprints, buildings] = await Promise.all([
+    source("streets.json"), source("land.json"), source("footprints.json"), source("houses.geojson"),
+  ]);
+  return {
+    ...streets, ...land, footprints,
+    houses: housesFromGeoJSON(buildings, projection(streets.bounds, streets.viewport)),
+  };
 }
 
 function randomSource(seed) {
@@ -63,64 +69,33 @@ function makeProfiles(houseId, count, seed) {
   });
 }
 
-function footprint(x, y, width, height, angle) {
-  const radians = angle * Math.PI / 180;
-  const cos = Math.cos(radians);
-  const sin = Math.sin(radians);
-  return [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([u, v]) => {
-    const dx = u * width / 2;
-    const dy = v * height / 2;
-    return [x + cos * dx - sin * dy, y + sin * dx + cos * dy];
-  });
+function stableSeed(id) {
+  let seed = 5381;
+  for (const char of id) seed = (Math.imul(seed, 33) ^ char.codePointAt(0)) >>> 0;
+  return seed;
 }
 
-const samples = [
-  ["nemiga-6", "ул. Немига, 6", "Немига", 276, 263, 37, 24, 13, 30],
-  ["nemiga-10", "ул. Немига, 10", "Немига", 215, 307, 30, 25, 12, 21],
-  ["rakovskaya-20", "ул. Раковская, 20", "Раковское предместье", 144, 245, 34, 26, -23, 18],
-  ["revolutsionnaya-9", "ул. Революционная, 9", "Верхний город", 343, 332, 36, 22, -24, 34],
-  ["internatsionalnaya-13", "ул. Интернациональная, 13", "Верхний город", 438, 341, 31, 25, -24, 26],
-  ["gertsena-4", "ул. Герцена, 4", "Верхний город", 477, 245, 28, 27, -16, 23],
-  ["zybitskaya-6", "ул. Зыбицкая, 6", "Верхний город", 513, 195, 40, 23, -10, 31],
-  ["lenina-5", "ул. Ленина, 5", "Октябрьская площадь", 526, 304, 31, 27, -22, 29],
-  ["marks-21", "ул. Карла Маркса, 21", "Центр", 451, 458, 38, 23, -29, 33],
-  ["nezalezhnosti-12", "просп. Независимости, 12", "Центр", 366, 476, 34, 27, -30, 35],
-  ["volodarskogo-15", "ул. Володарского, 15", "Центр", 298, 425, 30, 23, -28, 20],
-  ["kirova-1", "ул. Кирова, 1", "Привокзальный район", 236, 558, 39, 27, -33, 25],
-  ["kupaly-9", "ул. Янки Купалы, 9", "У Свислочи", 667, 260, 29, 25, -17, 24],
-  ["nezalezhnosti-39", "просп. Независимости, 39", "Площадь Победы", 753, 230, 36, 25, -24, 32],
-  ["rumyantseva-7", "ул. Румянцева, 7", "Площадь Победы", 836, 264, 31, 24, -23, 19],
-  ["oktyabrskaya-19", "ул. Октябрьская, 19", "Октябрьская", 675, 584, 43, 26, 13, 17],
-];
-
-// Standard WGS84 GeoJSON. A replacement Polygon or MultiPolygon feature needs
-// an id, an address and profiles (or a count and seed for generated profiles).
-export const buildings = {
-  type: "FeatureCollection",
-  features: samples.map(([id, address, district, x, y, width, height, angle, count], index) => ({
-    type: "Feature",
-    id,
-    geometry: { type: "Polygon", coordinates: [footprint(x, y, width, height, angle).map(geographic)] },
-    properties: { address, district, count, seed: 973 + index * 257 },
-  })),
-};
-
-export function housesFromGeoJSON(collection, projection = project) {
+export function housesFromGeoJSON(collection, project) {
   const footprints = collection.features.filter(({ geometry }) => ["Polygon", "MultiPolygon"].includes(geometry?.type));
   return footprints.map(({ id: featureId, geometry, properties = {} }, index) => {
     const id = String(featureId ?? properties.id ?? `house-${index + 1}`);
     const rings = geometry.type === "MultiPolygon" ? geometry.coordinates : [geometry.coordinates];
-    const polygons = rings.map(polygon => polygon.map(ring => ring.map(projection)));
+    const polygons = rings.map(polygon => polygon.map(ring => ring.map(project)));
     const points = polygons.flat(2);
     const xs = points.map(point => point[0]);
     const ys = points.map(point => point[1]);
+    const bounds = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    const seed = properties.seed ?? stableSeed(id);
+    const levels = Number.isFinite(properties.levels) ? Math.min(20, properties.levels) : 4;
+    const count = properties.count ?? (28 + (seed % 31) + levels);
     return {
       id,
       address: properties.address ?? `Дом ${index + 1}`,
-      district: properties.district ?? "",
+      area: properties.area ?? properties.district ?? "",
       polygons,
-      center: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2],
-      profiles: properties.profiles ?? makeProfiles(id, properties.count ?? 24, properties.seed ?? index + 1),
+      bounds,
+      center: [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2],
+      profiles: properties.profiles ?? makeProfiles(id, count, seed),
     };
   });
 }
@@ -131,86 +106,3 @@ export const allResidents = {
   business: profile => profile.entrepreneur,
 };
 
-export const river = [
-  [-80, 12], [100, 91], [193, 108], [274, 150], [347, 195], [406, 198],
-  [465, 153], [545, 150], [602, 184], [606, 233], [590, 295], [620, 344],
-  [694, 361], [758, 398], [774, 453], [721, 499], [713, 553], [810, 611],
-  [965, 651], [1120, 732],
-];
-
-export const parks = [
-  [[103, 55], [220, 54], [290, 109], [241, 130], [148, 87]],
-  [[596, 150], [653, 133], [705, 180], [667, 224], [629, 241], [617, 183]],
-  [[700, 327], [785, 298], [861, 336], [890, 399], [849, 472], [785, 448], [775, 391]],
-  [[783, 523], [847, 472], [917, 510], [928, 593], [835, 591]],
-  [[39, 429], [103, 391], [161, 423], [131, 486], [57, 494]],
-];
-
-export const mainRoads = [
-  [[-85, 713], [124, 598], [263, 518], [387, 436], [501, 383], [614, 337], [760, 262], [903, 192], [1110, 95]],
-  [[-74, 238], [102, 274], [216, 293], [340, 305], [456, 281], [577, 268], [707, 239]],
-  [[-40, 64], [111, 133], [251, 196], [354, 243], [435, 272]],
-  [[172, 788], [256, 657], [309, 588], [377, 533], [488, 479], [598, 437], [692, 408]],
-  [[432, 746], [505, 647], [592, 594], [688, 607], [815, 648], [951, 686], [1115, 751]],
-  [[660, -41], [669, 87], [692, 154], [743, 197], [844, 305], [958, 436], [1100, 521]],
-];
-
-function gridLines(angle, origin, step, count, radius) {
-  const [ox, oy] = origin;
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  return Array.from({ length: count }, (_, i) => {
-    const offset = (i - (count - 1) / 2) * step;
-    return [[ox - cos * radius - sin * offset, oy - sin * radius + cos * offset],
-      [ox + cos * radius - sin * offset, oy + sin * radius + cos * offset]];
-  });
-}
-
-export const smallRoads = [
-  ...gridLines(-0.49, [439, 414], 76, 8, 395),
-  ...gridLines(1.09, [446, 363], 95, 10, 335),
-  ...gridLines(0.52, [846, 181], 74, 4, 240),
-  ...gridLines(2.07, [807, 186], 100, 5, 205),
-];
-
-export const landmarks = [
-  ["Немига", 185, 347], ["Верхний город", 389, 212], ["Площадь Победы", 823, 183],
-  ["Парк Горького", 833, 384], ["Свислочь", 355, 174],
-  ["Привокзальная площадь", 229, 609], ["Октябрьская", 643, 630],
-  ["просп. Независимости", 434, 413],
-];
-
-function distanceToLine(x, y, points) {
-  let minimum = Infinity;
-  for (let i = 1; i < points.length; i++) {
-    const [ax, ay] = points[i - 1];
-    const [bx, by] = points[i];
-    const dx = bx - ax;
-    const dy = by - ay;
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
-    minimum = Math.min(minimum, Math.hypot(x - ax - t * dx, y - ay - t * dy));
-  }
-  return minimum;
-}
-
-function inside(x, y, polygon) {
-  let result = false;
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const [ax, ay] = polygon[i], [bx, by] = polygon[j];
-    if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) result = !result;
-  }
-  return result;
-}
-
-const fabricRandom = randomSource(367);
-export const contextBuildings = [];
-for (let row = -1; row < 20; row++) {
-  for (let col = -1; col < 28; col++) {
-    const x = col * 41 + row % 2 * 18 + fabricRandom() * 18;
-    const y = row * 40 + fabricRandom() * 21;
-    if (fabricRandom() < 0.19 || x > 1055 || y > 743 || distanceToLine(x, y, river) < 28) continue;
-    if (mainRoads.some(road => distanceToLine(x, y, road) < 17) || smallRoads.some(road => distanceToLine(x, y, road) < 9)) continue;
-    if (parks.some(park => inside(x, y, park)) || samples.some(([, , , sx, sy]) => Math.hypot(x - sx, y - sy) < 35)) continue;
-    contextBuildings.push(footprint(x, y, 13 + fabricRandom() * 19, 9 + fabricRandom() * 16, x > 700 ? -24 : -29));
-  }
-}

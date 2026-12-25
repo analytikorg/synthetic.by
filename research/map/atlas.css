@@ -1,5 +1,29 @@
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/golos-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/golos-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2122, U+2212;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/plex-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
+}
 .atlas {
-  --map-base: #efefe9;
+  --map-base: #eef1eb;
   --map-panel: #fcfcf9;
   --map-border: #dbdcd4;
   --map-muted: #595c52;
@@ -12,10 +36,12 @@
   --count-2: #93af99;
   --count-3: #638870;
   --count-4: #355a46;
+  --type-data: "IBM Plex Mono", "Golos Text", ui-monospace, monospace;
   width: min(81rem, calc(100% - 5rem));
   margin-inline: auto;
   padding-bottom: 3rem;
   color: var(--map-ink);
+  font-family: "Golos Text", Inter, system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   .atlas {
@@ -47,14 +73,15 @@
   border-bottom: 1px solid var(--map-border);
   font-size: .9rem;
 }
-.atlas-nav a:first-child { font-family: Newsreader, Georgia, serif; font-size: 1.15rem; font-style: italic; }
+.atlas-nav a:first-child { font-family: var(--type-data); font-size: .9rem; font-weight: 500; }
 .atlas-nav a { text-decoration: none; }
 .atlas-nav a:hover { text-decoration: underline; }
-.atlas-intro { margin-block: clamp(2.15rem, 5vw, 4.25rem) 1.6rem; }
+.atlas-intro { margin-block: clamp(1.7rem, 3.6vw, 3.2rem) 1.4rem; }
 .atlas h1 {
-  font-size: clamp(2.35rem, 6vw, 4.65rem);
-  letter-spacing: -.075em;
-  line-height: 1.06;
+  font-size: clamp(2.3rem, 5vw, 4.35rem);
+  font-weight: 600;
+  letter-spacing: -.057em;
+  line-height: 1.14;
   text-wrap: balance;
 }
 .atlas-intro p { margin-top: .9rem; color: var(--map-muted); max-width: 39rem; }
@@ -79,11 +106,11 @@
 .audience button:hover:not([aria-pressed="true"]), .map-controls button:hover:not(:disabled) { border-color: var(--map-accent); }
 .audience button span { font-size: .72rem; white-space: nowrap; }
 .city-total, .muted { color: var(--map-muted); }
-.city-total { font-size: .825rem; font-variant-numeric: tabular-nums; }
+.city-total { font-size: .825rem; font-family: var(--type-data); font-variant-numeric: tabular-nums; }
 .atlas-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
-  min-height: 36rem;
+  height: clamp(32rem, calc(100svh - 17rem), 43rem);
   border: 1px solid var(--map-border);
   border-radius: .45rem;
   background: var(--map-panel);
@@ -97,6 +124,8 @@
   overflow: hidden;
   border-radius: .4rem 0 0 .4rem;
 }
+.atlas-map[data-zoomed="true"] { cursor: grab; touch-action: none; }
+.atlas-map[data-dragging="true"] { cursor: grabbing; }
 #city-map, .map-houses { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-houses { pointer-events: none; }
 .house-marker {
@@ -110,7 +139,8 @@
   border-radius: 4px;
   pointer-events: auto;
 }
-.map-controls { position: absolute; top: .8rem; right: .8rem; z-index: 1; }
+.map-controls { position: absolute; top: .8rem; right: .8rem; z-index: 1; display: flex; gap: .3rem; }
+.map-controls button[id^="zoom-"] { min-width: 2rem; padding-inline: .4rem; font-family: var(--type-data); }
 .map-controls button:disabled { opacity: .7; cursor: default; }
 .map-legend, .map-tooltip {
   position: absolute;
@@ -127,21 +157,49 @@
   line-height: 1.3;
   z-index: 1;
 }
-.legend-scale { display: flex; align-items: center; gap: .28rem; margin-top: .22rem; }
+.legend-scale { display: flex; align-items: center; gap: .28rem; margin-top: .22rem; font-family: var(--type-data); }
 .legend-scale i { width: .75rem; height: .55rem; border-radius: .08rem; background: var(--swatch); }
 .legend-scale i:nth-of-type(1) { --swatch: var(--count-1); }
 .legend-scale i:nth-of-type(2) { --swatch: var(--count-2); }
 .legend-scale i:nth-of-type(3) { --swatch: var(--count-3); }
 .legend-scale i:nth-of-type(4) { --swatch: var(--count-4); }
 .map-tooltip { z-index: 2; padding: .35rem .55rem; font-size: .79rem; line-height: 1.35; box-shadow: 0 3px 14px #0002; }
+.map-meta {
+  position: absolute;
+  z-index: 1;
+  bottom: .55rem;
+  right: .65rem;
+  display: grid;
+  justify-items: end;
+  gap: .35rem;
+  line-height: 1.2;
+  font-size: .64rem;
+  color: var(--map-ink);
+}
+.map-meta a { background: var(--map-panel); border-radius: .15rem; padding: .17rem .3rem; }
+.map-ruler { font-family: var(--type-data); text-align: center; width: var(--ruler-width); border-bottom: 1px solid currentColor; padding-bottom: .12rem; }
 .atlas-panel {
   min-width: 0;
-  max-height: 42rem;
+  min-height: 0;
   overflow: auto;
   border-left: 1px solid var(--map-border);
   scroll-margin-top: 1rem;
 }
 .panel-top { border-bottom: 1px solid var(--map-border); padding: 1.2rem 1.2rem 1rem; }
+#house-index .panel-top { position: sticky; z-index: 1; top: 0; background: var(--map-panel); }
+.house-search {
+  width: 100%;
+  margin-top: .7rem;
+  padding: .45rem .6rem;
+  color: inherit;
+  background: var(--map-base);
+  border: 1px solid var(--map-border);
+  border-radius: .28rem;
+  font: inherit;
+  font-size: .84rem;
+}
+.house-search:focus-visible { outline: 2px solid var(--map-focus); outline-offset: 2px; }
+.list-empty { padding: .85rem 1.2rem; }
 .atlas-panel h2 { font-size: 1.22rem; line-height: 1.25; letter-spacing: -.025em; }
 .atlas-panel h3 { font-size: .95rem; line-height: 1.4; font-weight: 600; }
 .atlas-panel .muted { font-size: .81rem; line-height: 1.5; }
@@ -163,12 +221,12 @@
 }
 .house-list button:hover { background: var(--map-base); }
 .house-list button:focus-visible { outline-offset: -3px; }
-.house-list .house-list-count { flex: none; color: var(--map-muted); font-variant-numeric: tabular-nums; }
+.house-list .house-list-count { flex: none; color: var(--map-muted); font-family: var(--type-data); font-variant-numeric: tabular-nums; }
 .atlas .back-houses { display: block; padding: 0; border: 0; background: transparent; color: var(--map-muted); margin-bottom: .75rem; font-size: .83rem; }
 .back-houses:hover { text-decoration: underline; }
 .house-stats { display: flex; flex-wrap: wrap; gap: .55rem 1rem; margin: .85rem 0 0; }
 .house-stats dt { font-size: .69rem; line-height: 1.3; color: var(--map-muted); }
-.house-stats dd { margin: .12rem 0 0; font-size: .96rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.house-stats dd { margin: .12rem 0 0; font-size: .91rem; line-height: 1.3; font-family: var(--type-data); font-variant-numeric: tabular-nums; }
 .panel-body { padding: .95rem 1.2rem 1.2rem; }
 .profile-dots { display: grid; grid-template-columns: repeat(auto-fill, minmax(1.7rem, 1fr)); gap: .3rem; margin-block: .62rem; }
 .profile-dot {
@@ -189,14 +247,14 @@
 .profile-card dl { display: grid; grid-template-columns: minmax(4.2rem, max-content) 1fr; gap: .33rem .65rem; margin-block: .65rem; font-size: .8rem; line-height: 1.4; }
 .profile-card dt { color: var(--map-muted); }
 .profile-card dd { margin: 0; }
-.profile-card p { margin-top: .75rem; font-family: Newsreader, Georgia, serif; font-size: 1.02rem; font-style: italic; line-height: 1.45; }
+.profile-card p { margin-top: .75rem; padding-left: .65rem; border-left: 2px solid var(--count-2); font-size: .91rem; line-height: 1.48; }
 .atlas-footer { margin-top: .85rem; max-width: 48rem; font-size: .78rem; line-height: 1.5; color: var(--map-muted); }
 @media (max-width: 850px) {
   .atlas { width: calc(100% - 2rem); }
-  .atlas-workspace { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .atlas-workspace { grid-template-columns: minmax(0, 1fr); height: auto; }
   .atlas-map { min-height: clamp(20rem, 72vw, 32rem); border-radius: .4rem .4rem 0 0; }
   .atlas-panel { border-left: 0; border-top: 1px solid var(--map-border); max-height: none; }
-  .house-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .house-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 23rem; overflow: auto; }
   .house-list li + li { border-top: 0; }
   .house-list li { border-bottom: 1px solid var(--map-border); }
 }
