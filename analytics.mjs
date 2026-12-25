@@ -5,7 +5,6 @@ const onPublicPage = !location.pathname.startsWith("/admin/") && !new URLSearchP
 const configured = onPublicPage && /^G-[A-Z0-9]{6,}$/.test(measurementId);
 let consent = "";
 let loaded = false;
-let reloadWhenGranted = false;
 const seen = new Map();
 
 function save(value) {
@@ -59,7 +58,7 @@ export function track(name, survey) {
   if (name !== "survey_submit_error" && seen.has(name)) return;
   const params = { survey_id: survey.id, survey_version: String(survey.version) };
   seen.set(name, params);
-  if (consent === "yes" && loaded && !reloadWhenGranted) send(name, params);
+  if (consent === "yes" && loaded) send(name, params);
 }
 
 function eraseAnalyticsCookies() {
@@ -81,10 +80,10 @@ if (configured) {
   link.rel = "stylesheet";
   link.href = "/analytics.css";
   document.head.append(link);
-  const control = document.createElement("button");
-  control.type = "button";
-  control.className = "analytics-settings";
-  control.textContent = "Настройки аналитики";
+  const revoke = document.createElement("button");
+  revoke.type = "button";
+  revoke.className = "analytics-revoke";
+  revoke.textContent = "Отозвать согласие";
   const banner = document.createElement("section");
   banner.className = "analytics-choice";
   banner.setAttribute("aria-label", "Google Analytics");
@@ -101,25 +100,23 @@ if (configured) {
   function choose(value) {
     save(value);
     banner.hidden = true;
-    control.hidden = false;
-    control.focus();
+    revoke.hidden = value !== "yes";
     if (value === "yes") {
-      if (!reloadWhenGranted) start();
+      start();
+      revoke.focus();
     } else if (loaded) {
       window["ga-disable-" + measurementId] = true;
-      reloadWhenGranted = true;
       eraseAnalyticsCookies();
     }
   }
   accept.addEventListener("click", () => choose("yes"));
   decline.addEventListener("click", () => choose("no"));
-  control.addEventListener("click", () => {
-    control.hidden = true;
-    banner.hidden = false;
-    accept.focus();
-  });
+  revoke.addEventListener("click", () => choose("no"));
   banner.hidden = Boolean(consent);
-  control.hidden = !consent;
-  document.body.append(banner, control);
+  revoke.hidden = consent !== "yes";
+  document.body.append(banner);
+  const footer = document.querySelector(".footer-end");
+  const content = document.querySelector("main");
+  (footer || content || document.body).append(revoke);
   if (consent === "yes") start();
 }
