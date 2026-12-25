@@ -110,7 +110,7 @@
 .atlas-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
-  height: clamp(32rem, calc(100svh - 17rem), 43rem);
+  height: clamp(30rem, calc(100svh - 22rem), 43rem);
   border: 1px solid var(--map-border);
   border-radius: .45rem;
   background: var(--map-panel);

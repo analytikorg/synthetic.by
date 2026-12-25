@@ -90,11 +90,9 @@ export function cityMap(canvas, markerLayer, tooltip, data, maxCount, onSelect, 
   }
 
   function fit(view) {
-    const horizontal = Math.min(worldWidth / 2, width / (2 * scaleAt(view.zoom)));
-    const vertical = Math.min(worldHeight / 2, height / (2 * scaleAt(view.zoom)));
     return {
-      x: clamp(view.x, horizontal * .8, worldWidth - horizontal * .8),
-      y: clamp(view.y, vertical * .8, worldHeight - vertical * .8),
+      x: clamp(view.x, 0, worldWidth),
+      y: clamp(view.y, 0, worldHeight),
       zoom: view.zoom,
     };
   }
