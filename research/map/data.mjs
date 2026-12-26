@@ -1,25 +1,27 @@
-function projection([west, south, east, north], [width, height]) {
-  return ([longitude, latitude]) => [
-    (longitude - west) / (east - west) * width,
-    (north - latitude) / (north - south) * height,
-  ];
+const files = new Map();
+
+function source(file) {
+  if (!files.has(file)) {
+    const url = new URL(`./city-data/${file}.gz`, import.meta.url);
+    url.search = new URL(import.meta.url).search;
+    const promise = fetch(url).then(async response => {
+      if (!response.ok) throw new Error(`Could not load ${file}: ${response.status}`);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(bytes));
+      const data = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+      return new Response(data).json();
+    }).catch(error => {
+      files.delete(file);
+      throw error;
+    });
+    files.set(file, promise);
+  }
+  return files.get(file);
 }
 
-async function source(file) {
-  const resource = await fetch(new URL(`./map-data/${file}`, import.meta.url));
-  if (!resource.ok) throw new Error(`Could not load ${file}: ${resource.status}`);
-  return resource.json();
-}
-
-export async function loadMinsk() {
-  const [streets, land, footprints, buildings] = await Promise.all([
-    source("streets.json"), source("land.json"), source("footprints.json"), source("houses.geojson"),
-  ]);
-  return {
-    ...streets, ...land, footprints,
-    houses: housesFromGeoJSON(buildings, projection(streets.bounds, streets.viewport)),
-  };
-}
+export const loadMinsk = () => source("city.json");
+export const loadAddressIndex = () => source("addresses.json");
+export const loadDistrict = (district, part) => source(`${district}-${part}.json`);
 
 function randomSource(seed) {
   return () => {
@@ -75,29 +77,10 @@ function stableSeed(id) {
   return seed;
 }
 
-export function housesFromGeoJSON(collection, project) {
-  const footprints = collection.features.filter(({ geometry }) => ["Polygon", "MultiPolygon"].includes(geometry?.type));
-  return footprints.map(({ id: featureId, geometry, properties = {} }, index) => {
-    const id = String(featureId ?? properties.id ?? `house-${index + 1}`);
-    const rings = geometry.type === "MultiPolygon" ? geometry.coordinates : [geometry.coordinates];
-    const polygons = rings.map(polygon => polygon.map(ring => ring.map(project)));
-    const points = polygons.flat(2);
-    const xs = points.map(point => point[0]);
-    const ys = points.map(point => point[1]);
-    const bounds = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-    const seed = properties.seed ?? stableSeed(id);
-    const levels = Number.isFinite(properties.levels) ? Math.min(20, properties.levels) : 4;
-    const count = properties.count ?? (28 + (seed % 31) + levels);
-    return {
-      id,
-      address: properties.address ?? `Дом ${index + 1}`,
-      area: properties.area ?? properties.district ?? "",
-      polygons,
-      bounds,
-      center: [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2],
-      profiles: properties.profiles ?? makeProfiles(id, count, seed),
-    };
-  });
+export function profilesFor(house) {
+  const seed = stableSeed(house.id);
+  const levels = Number.isFinite(house.levels) ? Math.min(20, house.levels) : 4;
+  return makeProfiles(house.id, 28 + (seed % 31) + levels, seed);
 }
 
 export const allResidents = {

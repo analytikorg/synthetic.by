@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Карта центра Минска на данных OpenStreetMap с демонстрационными синтетическими респондентами.">
+  <meta name="description" content="Интерактивная карта всех районов Минска с демонстрационными синтетическими респондентами.">
   <title>Синтетический Минск · synthetic.by</title>
   <link rel="canonical" href="https://synthetic.by/research/map/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="./atlas.css?v=4">
+  <link rel="stylesheet" href="./atlas.css?v=5">
   <script type="module" src="/analytics.mjs"></script>
-  <script type="module" src="./atlas.mjs?v=4"></script>
+  <script type="module" src="./atlas.mjs?v=5"></script>
 </head>
 <body>
   <a class="skip" href="#content">Перейти к карте</a>
@@ -21,7 +21,7 @@
     </header>
     <div class="atlas-intro">
       <h1>Синтетический Минск</h1>
-      <p>Выберите дом на карте или найдите его по адресу.</p>
+      <p>Откройте район, выберите дом и нажмите на точку, чтобы увидеть профиль.</p>
     </div>
     <p id="atlas-loading" role="status">Загружаем карту Минска…</p>
     <div id="atlas-content" hidden>
@@ -31,47 +31,67 @@
           <button type="button" data-filter="youth" aria-pressed="false">Молодёжь <span>18–30</span></button>
           <button type="button" data-filter="business" aria-pressed="false">Предприниматели</button>
         </div>
-        <div class="map-summary">
-          <p id="city-total" class="city-total" role="status"></p>
-          <div class="map-controls">
-            <button type="button" id="zoom-in" aria-label="Приблизить">+</button>
-            <button type="button" id="zoom-out" aria-label="Отдалить" disabled>−</button>
-            <button type="button" id="reset-map" disabled>Общий вид</button>
-          </div>
+        <p id="city-total" class="city-total" role="status"></p>
+      </div>
+      <div class="atlas-journey">
+        <nav class="map-steps" aria-label="Уровни карты">
+          <button type="button" id="step-city" aria-current="step">Районы</button>
+          <span aria-hidden="true">›</span>
+          <button type="button" id="step-houses" disabled>Дома</button>
+          <span aria-hidden="true">›</span>
+          <button type="button" id="step-points" disabled>Точки</button>
+        </nav>
+        <div class="map-controls">
+          <button type="button" id="zoom-in" aria-label="Приблизить">+</button>
+          <button type="button" id="zoom-out" aria-label="Отдалить" disabled>−</button>
+          <button type="button" id="reset-map" disabled>Весь Минск</button>
         </div>
       </div>
       <div class="atlas-workspace">
-        <section class="atlas-map-column" aria-label="Карта центра Минска">
-          <div class="atlas-map">
+        <section class="atlas-map-column" aria-label="Карта Минска">
+          <div class="atlas-map" id="map-stage" tabindex="0" aria-label="Область карты. После приближения карту можно перемещать стрелками">
             <canvas id="city-map" aria-hidden="true"></canvas>
-            <div id="map-houses" class="map-houses" role="group" aria-label="Дома на карте"></div>
+            <div id="map-houses" class="map-houses" role="group" aria-label="Районы на карте"></div>
+            <p id="map-status" class="map-status" role="status" hidden></p>
             <div id="map-tooltip" class="map-tooltip" aria-hidden="true" hidden></div>
+            <article id="profile" class="profile-card map-popover" aria-labelledby="profile-title" hidden>
+              <header>
+                <h3 id="profile-title" tabindex="-1"></h3>
+                <button type="button" id="close-profile" aria-label="Закрыть профиль">×</button>
+              </header>
+              <dl id="profile-fields"></dl>
+              <p id="profile-attitude"></p>
+            </article>
           </div>
           <div class="map-chrome">
-            <div class="map-legend" aria-label="Интенсивность показывает число респондентов в доме">
-              <span>Респондентов в доме</span>
+            <div class="map-legend" id="map-legend">
+              <span id="legend-title">Респондентов в районе</span>
               <div class="legend-scale" aria-hidden="true">
                 <span>0</span><i></i><i></i><i></i><i></i><span id="legend-max"></span>
               </div>
             </div>
+            <p id="points-legend" class="muted" hidden>Одна точка — один синтетический респондент</p>
             <div class="map-meta">
               <span class="map-ruler" aria-hidden="true"></span>
+              <button type="button" id="remote-map">Сокол и аэропорт ↗</button>
               <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
             </div>
           </div>
         </section>
-        <aside id="side-panel" class="atlas-panel" aria-label="Дома и респонденты">
+        <aside id="side-panel" class="atlas-panel" aria-label="Районы, дома и респонденты">
           <section id="house-index" aria-labelledby="index-title">
             <div class="panel-top">
-              <h2 id="index-title">Дома в центре</h2>
-              <input id="house-search" class="house-search" type="search" placeholder="Найти адрес" aria-label="Найти адрес" maxlength="80">
+              <h2 id="index-title" tabindex="-1">Районы Минска</h2>
+              <p id="index-subtitle" class="muted" hidden></p>
+              <div id="territories" class="territories" hidden aria-label="Части района"></div>
+              <input id="house-search" class="house-search" type="search" placeholder="Найти адрес в Минске" aria-label="Найти адрес в Минске" maxlength="80">
             </div>
             <ul id="house-list" class="house-list"></ul>
             <p id="house-empty" class="list-empty muted" hidden>По этому запросу нет домов.</p>
           </section>
           <section id="house-detail" aria-labelledby="house-title" hidden>
             <div class="panel-top">
-              <button type="button" id="back-houses" class="back-houses">← Все дома</button>
+              <button type="button" id="back-houses" class="back-houses">← К домам</button>
               <h2 id="house-title" tabindex="-1"></h2>
               <p id="house-district" class="muted"></p>
               <dl class="house-stats">
@@ -80,17 +100,8 @@
                 <div><dt>Ж / М</dt><dd id="house-gender"></dd></div>
               </dl>
             </div>
-            <div class="panel-body">
-              <h3 id="people-title">Респонденты</h3>
-              <div id="people" class="profile-dots" role="group" aria-labelledby="people-title"></div>
-              <p id="people-empty" class="muted" hidden>В этом доме нет респондентов в выбранном срезе.</p>
-              <p id="profile-hint" class="muted">Выберите точку, чтобы открыть профиль.</p>
-              <article id="profile" class="profile-card" aria-labelledby="profile-title" hidden>
-                <h3 id="profile-title"></h3>
-                <dl id="profile-fields"></dl>
-                <p id="profile-attitude"></p>
-              </article>
-            </div>
+            <p id="people-empty" class="panel-body muted" hidden>В этом доме нет респондентов в выбранном срезе.</p>
+            <p id="profile-hint" class="panel-body muted">Выберите точку на карте. Профиль откроется рядом с ней.</p>
           </section>
         </aside>
       </div>
@@ -98,7 +109,7 @@
     <noscript><p>Для интерактивной карты нужен JavaScript.</p></noscript>
     <p id="atlas-error" role="status" hidden>Не удалось открыть карту. Попробуйте обновить страницу.</p>
     <footer class="atlas-footer">
-      <p>Улицы, контуры зданий и адреса взяты из OpenStreetMap. Профили, ответы и распределение респондентов по домам сгенерированы для демонстрации.</p>
+      <p>Границы, улицы, контуры зданий и адреса взяты из OpenStreetMap. Профили, ответы и распределение респондентов по домам сгенерированы для демонстрации.</p>
     </footer>
   </main>
 </body>

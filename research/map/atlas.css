@@ -76,7 +76,7 @@
 .atlas-nav a:first-child { font-family: var(--type-data); font-size: .9rem; font-weight: 500; }
 .atlas-nav a { text-decoration: none; }
 .atlas-nav a:hover { text-decoration: underline; }
-.atlas-intro { margin-block: clamp(1.7rem, 3.6vw, 3.2rem) 1.4rem; }
+.atlas-intro { margin-block: clamp(1.6rem, 3.2vw, 2.8rem) 1.05rem; }
 .atlas h1 {
   font-size: clamp(2.3rem, 5vw, 4.35rem);
   font-weight: 600;
@@ -91,7 +91,7 @@
   align-items: center;
   justify-content: space-between;
   gap: .65rem 1.5rem;
-  margin-bottom: .85rem;
+  margin-bottom: .65rem;
 }
 .audience { display: flex; flex-wrap: wrap; gap: .4rem; }
 .audience button, .map-controls button {
@@ -107,11 +107,31 @@
 .audience button span { font-size: .72rem; white-space: nowrap; }
 .city-total, .muted { color: var(--map-muted); }
 .city-total { font-size: .825rem; font-family: var(--type-data); font-variant-numeric: tabular-nums; }
-.map-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem; }
+.atlas-journey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem 1rem;
+  margin-bottom: .7rem;
+}
+.map-steps, .territories { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .4rem; }
+.map-steps { font-size: .82rem; color: var(--map-muted); }
+.map-steps button, .territories button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: .3rem;
+  padding: .18rem .4rem;
+  line-height: 1.5;
+}
+.map-steps button[aria-current="step"], .territories button[aria-pressed="true"] { border-color: var(--map-border); background: var(--map-panel); color: var(--map-ink); }
+.map-steps button:disabled { opacity: .63; cursor: default; }
+.map-steps button:hover:not(:disabled), .territories button:hover { border-color: var(--map-accent); }
+.territories { margin-top: .55rem; font-size: .74rem; }
 .atlas-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
-  height: clamp(30rem, calc(100svh - 22rem), 43rem);
+  height: clamp(29rem, calc(100svh - 22rem), 44rem);
   border: 1px solid var(--map-border);
   border-radius: .45rem;
   background: var(--map-panel);
@@ -132,11 +152,12 @@
   background: var(--map-base);
   overflow: hidden;
 }
-.atlas-map[data-zoomed="true"] { cursor: grab; touch-action: none; }
+.atlas-map[data-draggable="true"] canvas { cursor: grab; touch-action: none; }
 .atlas-map[data-dragging="true"] { cursor: grabbing; }
+.atlas-map:focus-visible { outline: 2px solid var(--map-focus); outline-offset: -2px; }
 #city-map, .map-houses { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-houses { pointer-events: none; }
-.house-marker {
+.house-marker, .district-marker, .point-marker {
   position: absolute;
   transform: translate(-50%, -50%);
   background: transparent;
@@ -147,6 +168,39 @@
   border-radius: 4px;
   pointer-events: auto;
 }
+.atlas button.district-marker {
+  width: auto;
+  height: auto;
+  max-width: 9.5rem;
+  padding: .17rem .32rem;
+  border: 1px solid var(--map-border);
+  background: var(--map-panel);
+  color: var(--map-ink);
+  font-weight: 600;
+  font-size: .74rem;
+  line-height: 1.2;
+  text-wrap: nowrap;
+}
+.atlas button.district-marker:hover { border-color: var(--map-accent); }
+.atlas button.point-marker {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+}
+.point-marker::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--count-4);
+  border: 1px solid var(--map-panel);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--map-accent);
+}
+.point-marker:is(:hover, [aria-expanded="true"]) { border-color: var(--map-focus); background: var(--map-base); }
+.point-marker[aria-expanded="true"]::after { background: var(--map-focus); }
 .map-controls { display: flex; gap: .3rem; }
 .map-controls button[id^="zoom-"] { min-width: 2rem; padding-inline: .4rem; font-family: var(--type-data); }
 .map-controls button:disabled { opacity: .7; cursor: default; }
@@ -183,6 +237,21 @@
 .legend-scale i:nth-of-type(3) { --swatch: var(--count-3); }
 .legend-scale i:nth-of-type(4) { --swatch: var(--count-4); }
 .map-tooltip { z-index: 2; padding: .35rem .55rem; font-size: .79rem; line-height: 1.35; box-shadow: 0 3px 14px #0002; }
+.map-status {
+  position: absolute;
+  z-index: 3;
+  inset: .7rem auto auto 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 1.4rem);
+  padding: .35rem .65rem;
+  background: var(--map-panel);
+  border: 1px solid var(--map-border);
+  border-radius: .32rem;
+  font-size: .8rem;
+  line-height: 1.45;
+  pointer-events: none;
+}
 .map-meta {
   display: flex;
   flex-wrap: wrap;
@@ -193,6 +262,8 @@
   font-size: .64rem;
 }
 .map-ruler { font-family: var(--type-data); text-align: center; width: var(--ruler-width); border-bottom: 1px solid currentColor; padding-bottom: .12rem; }
+.map-meta button { border: 0; padding: 0; background: transparent; text-decoration: underline; }
+#points-legend { font-size: .72rem; }
 .atlas-panel {
   min-width: 0;
   min-height: 0;
@@ -219,6 +290,7 @@
 .atlas-panel h3 { font-size: .95rem; line-height: 1.4; font-weight: 600; }
 .atlas-panel .muted { font-size: .81rem; line-height: 1.5; }
 #house-district { margin-top: .3rem; }
+#index-subtitle { margin-top: .25rem; }
 .house-list { list-style: none; padding: 0; }
 .house-list li + li { border-top: 1px solid var(--map-border); }
 .house-list button {
@@ -237,28 +309,28 @@
 .house-list button:hover { background: var(--map-base); }
 .house-list button:focus-visible { outline-offset: -3px; }
 .house-list .house-list-count { flex: none; color: var(--map-muted); font-family: var(--type-data); font-variant-numeric: tabular-nums; }
+.list-caption { display: block; margin-top: .14rem; font-size: .73rem; font-weight: 400; color: var(--map-muted); }
 .atlas .back-houses { display: block; padding: 0; border: 0; background: transparent; color: var(--map-muted); margin-bottom: .75rem; font-size: .83rem; }
 .back-houses:hover { text-decoration: underline; }
 .house-stats { display: flex; flex-wrap: wrap; gap: .55rem 1rem; margin: .85rem 0 0; }
 .house-stats dt { font-size: .69rem; line-height: 1.3; color: var(--map-muted); }
 .house-stats dd { margin: .12rem 0 0; font-size: .91rem; line-height: 1.3; font-family: var(--type-data); font-variant-numeric: tabular-nums; }
 .panel-body { padding: .95rem 1.2rem 1.2rem; }
-.profile-dots { display: grid; grid-template-columns: repeat(auto-fill, minmax(1.7rem, 1fr)); gap: .3rem; margin-block: .62rem; }
-.profile-dot {
-  justify-self: center;
-  display: grid;
-  place-items: center;
-  width: 1.72rem;
-  height: 1.72rem;
-  background: transparent;
+.map-popover {
+  position: absolute;
+  z-index: 4;
+  width: min(18.5rem, calc(100% - 1rem));
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--map-border);
-  border-radius: 50%;
+  border-radius: .42rem;
+  padding: .65rem .82rem .8rem;
+  background: var(--map-panel);
+  box-shadow: 0 .45rem 1.7rem #0005;
 }
-.profile-dot::after { content: ""; width: .48rem; height: .48rem; background: var(--map-accent); border-radius: 50%; }
-.profile-dot:hover, .profile-dot[aria-pressed="true"] { border-color: var(--map-accent); background: var(--map-base); }
-.profile-dot[aria-pressed="true"] { background: var(--map-accent); }
-.profile-dot[aria-pressed="true"]::after { background: var(--map-on-accent); }
-.profile-card { border-top: 1px solid var(--map-border); padding-top: .68rem; margin-top: .8rem; }
+.map-popover header { display: flex; justify-content: space-between; align-items: center; gap: .55rem; }
+.map-popover h3 { font-weight: 600; font-size: 1rem; line-height: 1.3; }
+.map-popover header button { padding: .15rem .37rem; border: 0; border-radius: .25rem; background: var(--map-base); line-height: 1.2; }
 .profile-card dl { display: grid; grid-template-columns: minmax(4.2rem, max-content) 1fr; gap: .33rem .65rem; margin-block: .65rem; font-size: .8rem; line-height: 1.4; }
 .profile-card dt { color: var(--map-muted); }
 .profile-card dd { margin: 0; }
@@ -268,7 +340,7 @@
   .atlas { width: calc(100% - 2rem); }
   .atlas-workspace { grid-template-columns: minmax(0, 1fr); height: auto; }
   .atlas-map-column { border-radius: .4rem .4rem 0 0; }
-  .atlas-map { min-height: clamp(20rem, 72vw, 32rem); }
+  .atlas-map { min-height: clamp(21rem, 78vw, 32rem); }
   .atlas-panel { border-left: 0; border-top: 1px solid var(--map-border); max-height: none; }
   .house-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 23rem; overflow: auto; }
   .house-list li + li { border-top: 0; }
@@ -278,5 +350,6 @@
   .atlas-nav { padding-block: 1rem; }
   .atlas h1 { font-size: clamp(2rem, 9.5vw, 2.7rem); letter-spacing: -.06em; }
   .house-list { grid-template-columns: minmax(0, 1fr); }
-  .atlas-map { min-height: 19rem; }
+  .atlas-map { min-height: 21rem; }
+  .atlas button.district-marker { font-size: .57rem; padding: .13rem .22rem; }
 }
