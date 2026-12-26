@@ -190,6 +190,7 @@
   border: 1px solid transparent;
   border-radius: 50%;
 }
+.atlas-map[data-moving="true"] :is(.district-marker, .house-marker, .point-marker) { pointer-events: none; }
 .point-marker::after {
   content: "";
   width: 10px;

@@ -1,10 +1,9 @@
 import { allResidents, loadAddressIndex, loadDistrict, loadMinsk, profilesFor } from "./data.mjs?v=5";
-import { cityMap } from "./city-map.mjs?v=5";
+import { cityMap } from "./city-map.mjs?v=6";
 
 const byId = id => document.getElementById(id);
 const number = new Intl.NumberFormat("ru-BY");
 const compact = matchMedia("(max-width: 850px)");
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const normalize = value => value.toLocaleLowerCase("ru").replaceAll("ё", "е").replace(/[^\p{L}\p{N}\s]/gu, " ").trim();
 
 function node(tag, value = "") {
@@ -58,7 +57,7 @@ async function run() {
     if (!compact.matches) return;
     const rect = stage.getBoundingClientRect();
     if (rect.top < -40 || rect.top > innerHeight - 140) {
-      stage.scrollIntoView({ block: "start", behavior: reduced.matches ? "instant" : "smooth" });
+      stage.scrollIntoView({ block: "start", behavior: "instant" });
     }
   }
 

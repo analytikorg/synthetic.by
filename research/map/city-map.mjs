@@ -95,7 +95,7 @@ export function cityMap({ canvas, markerLayer, tooltip, popover, ruler, meter, o
     canvas.width = Math.round(width * density);
     canvas.height = Math.round(height * density);
     if (!scene || !width || !height) return;
-    cancelAnimationFrame(animation);
+    stopMotion();
     const fitted = frame(scene.bounds, zoomFactor);
     if (positioned && active) {
       fitted.x = active.x;
@@ -105,8 +105,13 @@ export function cityMap({ canvas, markerLayer, tooltip, popover, ruler, meter, o
     draw();
   }
 
-  function move(view, animate = true) {
+  function stopMotion() {
     cancelAnimationFrame(animation);
+    stage.dataset.moving = "false";
+  }
+
+  function move(view, animate = true) {
+    stopMotion();
     hovered = null;
     active = view;
     if (!camera || !width || reduced.matches || !animate) {
@@ -116,6 +121,7 @@ export function cityMap({ canvas, markerLayer, tooltip, popover, ruler, meter, o
     }
     const from = camera;
     const began = performance.now();
+    stage.dataset.moving = "true";
     function step(time) {
       const t = Math.min((time - began) / 420, 1);
       const ease = 1 - (1 - t) ** 3;
@@ -126,6 +132,7 @@ export function cityMap({ canvas, markerLayer, tooltip, popover, ruler, meter, o
       };
       draw();
       if (t < 1) animation = requestAnimationFrame(step);
+      else stage.dataset.moving = "false";
     }
     animation = requestAnimationFrame(step);
   }
@@ -391,8 +398,8 @@ export function cityMap({ canvas, markerLayer, tooltip, popover, ruler, meter, o
 
   stage.addEventListener("pointerdown", event => {
     suppressClick = false;
-    if (event.button !== 0 || !scene || stage.dataset.draggable !== "true" || event.target !== canvas) return;
-    cancelAnimationFrame(animation);
+    if (event.button !== 0 || !scene || stage.dataset.moving === "true" || stage.dataset.draggable !== "true" || event.target !== canvas) return;
+    stopMotion();
     active = camera;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, camera };
   });
@@ -432,7 +439,7 @@ export function cityMap({ canvas, markerLayer, tooltip, popover, ruler, meter, o
     if (hovered !== null) { hovered = null; draw(); }
   });
   canvas.addEventListener("click", event => {
-    if (suppressClick || !scene || scene.mode !== "city") return;
+    if (suppressClick || stage.dataset.moving === "true" || !scene || scene.mode !== "city") return;
     const rect = stage.getBoundingClientRect();
     const { left, top, scale } = transform();
     const hit = items.find(item => contains(item.model, (event.clientX - rect.x - left) / scale, (event.clientY - rect.y - top) / scale));
@@ -443,7 +450,7 @@ export function cityMap({ canvas, markerLayer, tooltip, popover, ruler, meter, o
     const delta = { ArrowLeft: [36, 0], ArrowRight: [-36, 0], ArrowUp: [0, 36], ArrowDown: [0, -36] }[event.key];
     if (!delta) return;
     event.preventDefault();
-    cancelAnimationFrame(animation);
+    stopMotion();
     pan(...delta);
     announce();
   });
